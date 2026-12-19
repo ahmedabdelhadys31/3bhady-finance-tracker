@@ -1270,7 +1270,7 @@ html[data-skin="sky"]{--w1:#1d4ed8;--w2:#0284c7;--w3:#f59e0b;--w4:#1e3a8a;--w5:#
 .wg{position:relative;display:flex;flex-direction:column;gap:8px;min-height:150px;padding:14px 14px 12px;border-radius:26px;background:var(--wc);color:var(--wink);text-decoration:none;cursor:pointer;overflow:hidden;
   box-shadow:var(--wsh),inset 0 1px 0 rgba(255,255,255,.16);background-image:radial-gradient(120% 90% at 100% 0%,rgba(255,255,255,.16),transparent 55%);transition:transform .16s ease}
 .wg:active{transform:scale(.98)}
-.wg.wide{grid-column:1/-1;min-height:0}.wgs>.wg:last-child:nth-child(even){grid-column:1/-1;min-height:0}
+.wg.wide{grid-column:1/-1;min-height:0}.wg-edit{grid-column:1/-1;justify-self:center;font:inherit;font-size:13px;color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);border-radius:999px;padding:7px 16px;cursor:pointer}.wgs>.wg:nth-last-child(2):nth-child(even){grid-column:1/-1;min-height:0}
 .wg-h{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--wsub)}
 .wg-i{font-size:15px}.wg-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wg-go{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:1.5px solid rgba(255,255,255,.45);font-size:14px;color:var(--wink)}
@@ -1313,18 +1313,33 @@ html[data-skin="sky"]{--w1:#1d4ed8;--w2:#0284c7;--w3:#f59e0b;--w4:#1e3a8a;--w5:#
 .wg-ring b{font-size:19px}.wg-ring small{font-size:10.5px;color:var(--wsub)}
 .wg-track{height:10px;border-radius:6px;background:rgba(255,255,255,.2);overflow:hidden}.wg-track i{display:block;height:100%;width:calc(var(--p)*100%);border-radius:6px;background:#fff}
 .wg-px{display:flex;flex-direction:column;gap:8px;margin-top:2px}.wg-px span{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-size:12.5px;color:var(--wsub)}.wg-px b{font-size:16px;color:var(--wink)}
-html[data-skin="future"] .wg{border:1px solid rgba(34,227,255,.35);background-image:linear-gradient(135deg,rgba(34,227,255,.18),rgba(255,61,242,.12)),radial-gradient(120% 90% at 100% 0%,rgba(255,255,255,.12),transparent 55%)}
-html[data-skin="classic"] .wg{border:2px solid rgba(60,30,10,.55);border-radius:18px;font-family:inherit}
-html[data-skin="gamer"] .wg{border:1px solid rgba(255,255,255,.18)}
-html[data-skin="dead"] .wg{border:1px solid rgba(212,197,160,.18)}
 html[data-skin="pinky"] .wg-h .wg-t::after{content:" ♡"}
-/* summary tiles in every screen follow the same widget idea */
-html[data-theme][dir] body :is(main,.sheet):not(#_) .tiles>.tile{background:var(--wt,var(--w2))!important;background-image:radial-gradient(120% 90% at 100% 0%,rgba(255,255,255,.16),transparent 55%)!important;color:var(--wink)!important;border:0!important;border-radius:22px;box-shadow:var(--wsh)}
-html[data-theme][dir] body :is(main,.sheet):not(#_) .tiles>.tile:nth-child(8n+1){--wt:var(--w2)}html[data-theme][dir] body :is(main,.sheet):not(#_) .tiles>.tile:nth-child(8n+2){--wt:var(--w3)}html[data-theme][dir] body :is(main,.sheet):not(#_) .tiles>.tile:nth-child(8n+3){--wt:var(--w5)}html[data-theme][dir] body :is(main,.sheet):not(#_) .tiles>.tile:nth-child(8n+4){--wt:var(--w6)}
-html[data-theme][dir] body :is(main,.sheet):not(#_) .tiles>.tile:nth-child(8n+5){--wt:var(--w7)}html[data-theme][dir] body :is(main,.sheet):not(#_) .tiles>.tile:nth-child(8n+6){--wt:var(--w8)}html[data-theme][dir] body :is(main,.sheet):not(#_) .tiles>.tile:nth-child(8n+7){--wt:var(--w1)}html[data-theme][dir] body :is(main,.sheet):not(#_) .tiles>.tile:nth-child(8n+8){--wt:var(--w4)}
-html[data-theme][dir] body :is(main,.sheet):not(#_) .tiles>.tile .k,html[data-theme][dir] body :is(main,.sheet):not(#_) .tiles>.tile .fine,html[data-theme][dir] body :is(main,.sheet):not(#_) .tiles>.tile small,html[data-theme][dir] body :is(main,.sheet):not(#_) .tiles>.tile *{color:var(--wsub)!important;-webkit-text-fill-color:currentColor!important}
-html[data-theme][dir] body :is(main,.sheet):not(#_) .tiles>.tile .v,html[data-theme][dir] body :is(main,.sheet):not(#_) .tiles>.tile b,html[data-theme][dir] body :is(main,.sheet):not(#_) .tiles>.tile .num{color:var(--wink)!important}
-html[data-theme][dir] body :is(main,.sheet):not(#_) .tiles>.tile::after{display:none}
+/* ---- v3.5.0: widgets in the metal & accent style (one colour per look) ---- */
+.wgs .wg{--wink:var(--ink);--wsub:var(--muted);color:var(--ink);background-image:none;box-shadow:none}
+.wgs .wg-cta{background:var(--accent);color:var(--accent-ink,#1a1405)}
+.wgs .wg-chip{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 40%,transparent)}
+.wgs .wg-chip.c3{background:color-mix(in srgb,var(--bad) 16%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--bad) 45%,transparent)}
+.wgs .wg-bars i{background:color-mix(in srgb,var(--accent) 30%,transparent)}.wgs .wg-bars span.on i{background:var(--accent);box-shadow:0 0 12px color-mix(in srgb,var(--accent) 60%,transparent)}
+.wgs .wg-envc{background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 90%,#fff),var(--accent));transform:none}
+.wgs .wg-ring{background:conic-gradient(var(--accent) calc(var(--p)*360deg),color-mix(in srgb,var(--ink) 12%,transparent) 0)}
+.wgs .wg-ring span{background:var(--surface)}
+.wgs .wg-track{background:color-mix(in srgb,var(--ink) 12%,transparent)}.wgs .wg-track i{background:var(--accent)}
+.wgs .wg-ck{border-color:color-mix(in srgb,var(--accent) 70%,transparent)}.wgs .wg-ck.late{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 25%,transparent)}
+.wgs .wg-go{border-color:color-mix(in srgb,var(--accent) 50%,transparent);color:var(--accent)}
+.wgs .wg-flow i{background:color-mix(in srgb,var(--ink) 12%,transparent)}
+.wgs .wg-big.neg{color:var(--bad)}
+/* 1 metal & gold */
+.wgs .wg{background:linear-gradient(160deg,color-mix(in srgb,var(--surface) 88%,var(--accent) 12%),color-mix(in srgb,var(--bg) 70%,#000 30%));border:1px solid color-mix(in srgb,var(--accent) 38%,transparent);box-shadow:0 18px 36px -20px rgba(0,0,0,.8),inset 0 1px 0 color-mix(in srgb,var(--accent) 30%,transparent)}
+.wgs .wg-big:not(.neg),.wgs .wg-mid b,.wgs .wg-ring b{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 45%,#fff),var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent}
+.wgs .wg::before{content:"";position:absolute;top:0;inset-inline:14%;height:1px;background:linear-gradient(90deg,transparent,var(--accent),transparent)}
+html[data-theme="light"] .wgs .wg{background:linear-gradient(160deg,#fff,color-mix(in srgb,var(--accent) 9%,#fff));box-shadow:0 14px 28px -20px rgba(60,40,10,.4),inset 0 1px 0 #fff}
+html[data-theme="light"] .wgs .wg-big:not(.neg),html[data-theme="light"] .wgs .wg-mid b,html[data-theme="light"] .wgs .wg-ring b{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 70%,#000),color-mix(in srgb,var(--accent) 90%,#000));-webkit-background-clip:text;background-clip:text}
+/* summary tiles in every screen follow the same metal & accent idea */
+html[data-theme][dir] body :is(main,.sheet):not(#_) .tiles>.tile{background:linear-gradient(160deg,color-mix(in srgb,var(--surface) 88%,var(--accent) 12%),color-mix(in srgb,var(--bg) 70%,#000 30%))!important;border:1px solid color-mix(in srgb,var(--accent) 38%,transparent)!important;border-radius:20px;box-shadow:0 14px 28px -20px rgba(0,0,0,.75),inset 0 1px 0 color-mix(in srgb,var(--accent) 28%,transparent)!important}
+html[data-theme][dir] body :is(main,.sheet):not(#_) .tiles>.tile :is(.k,.fine,small){color:var(--muted)!important;-webkit-text-fill-color:currentColor!important}
+html[data-theme][dir] body :is(main,.sheet):not(#_) .tiles>.tile :is(.v,b){background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 45%,var(--ink)),var(--accent));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent!important;color:transparent!important}
+html[data-theme="light"][dir] body :is(main,.sheet):not(#_) .tiles>.tile,html[data-skin][data-theme="light"][dir] body :is(main,.sheet):not(#_) .tiles>.tile{background:linear-gradient(160deg,#fff,color-mix(in srgb,var(--accent) 8%,#fff))!important}
+html[data-theme="light"][dir] body :is(main,.sheet):not(#_) .tiles>.tile :is(.v,b){background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 70%,#000),color-mix(in srgb,var(--accent) 85%,#000))}
 @media (prefers-reduced-motion:reduce){.wg{transition:none}.wg:active{transform:none}.wg-envc{transform:none}}
 /* standalone additions */
 #gate{position:fixed;inset:0;z-index:250;background:radial-gradient(120% 90% at 50% 0%,#211c0e 0,#0b0b0c 55%,#000 100%);color:#f2f2f3;overflow:auto;-webkit-overflow-scrolling:touch}
