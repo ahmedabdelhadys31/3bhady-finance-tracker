@@ -1342,6 +1342,7 @@ html[data-theme="light"][dir] body :is(main,.sheet):not(#_) .tiles>.tile,html[da
 html[data-theme="light"][dir] body :is(main,.sheet):not(#_) .tiles>.tile :is(.v,b){background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 70%,#000),color-mix(in srgb,var(--accent) 85%,#000))}
 @media (prefers-reduced-motion:reduce){.wg{transition:none}.wg:active{transform:none}.wg-envc{transform:none}}
 .pd-box{margin:2px 10px 10px;padding:12px;border-radius:16px;border:1px dashed color-mix(in srgb,var(--accent) 55%,transparent);background:color-mix(in srgb,var(--accent) 7%,transparent)}.pd-box .actions{margin-top:8px}
+.rows .r .k{min-width:0}.rows .r select.in,.pay-link,.pay-tr-set{width:100%;max-width:100%;min-width:0;box-sizing:border-box;text-overflow:ellipsis}.sheet-body,.sheet .sb{overflow-x:hidden}.pd-box select.in{min-width:0!important;max-width:100%}
 /* standalone additions */
 #gate{position:fixed;inset:0;z-index:250;background:radial-gradient(120% 90% at 50% 0%,#211c0e 0,#0b0b0c 55%,#000 100%);color:#f2f2f3;overflow:auto;-webkit-overflow-scrolling:touch}
 html.gated,html.gated body{overflow:hidden}
