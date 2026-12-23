@@ -3969,7 +3969,10 @@ function faqAnswer(t){var best=null,bs=0;FAQ.forEach(function(f){var m=t.match(f
     if(act==='wg-reset'){mutate(function(){delete S.wgList});re();toast('رجعت زي الأول');return true}
     return false}
 
-  function wgMig(){if(!S||S.wg349)return;S.wg349=1;var H=homeHidden().slice();['worth','pulse','today'].forEach(function(k){if(H.indexOf(k)<0)H.push(k)});S.homeHide=H;setTimeout(function(){try{save()}catch(e){}},0)}
+  function wgMig(){if(!S)return;var ch=0;if(!S.wg349){S.wg349=1;ch=1}
+    /* v3.6.3: the home goes back to net worth, quick-glance circles and what's due; widgets stay available from the home settings */
+    if(!S.wg363){S.wg363=1;ch=1;var H=homeHidden().filter(function(k){return ['worth','pulse','today'].indexOf(k)<0});if(H.indexOf('widgets')<0)H.push('widgets');S.homeHide=H}
+    if(ch)setTimeout(function(){try{save()}catch(e){}},0)}
   /* the greeting bar stays pinned under the top bar; its size never changes, so the page can't jump. Only its shadow appears once the page moves */
   var H3S=0;function h3Stuck(){H3S=0;var h=document.querySelector('.h3-head');if(!h)return;var on=window.scrollY>6;if(h.classList.contains('on')!==on)h.classList.toggle('on',on)}
   window.addEventListener('scroll',function(){if(!H3S){H3S=1;requestAnimationFrame(h3Stuck)}},{passive:true});
