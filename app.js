@@ -3011,6 +3011,33 @@ function olCap(c){if(olModeOf(c)==='none')return 0;var a=n(c.olAllow);if(!(a>0)|
       var dup=base.some(function(s,j){return j!==i&&s&&s.card&&base[i]&&s.card===base[i].card});if(dup){toast('الكارت ده متسجل في نفس كارت السحب');renderSheet();return}
       mutate(function(){now=dlSetSlots(l,base)});toast(now?'اتحفظ':'الكارت ده اتشحن الشهر ده من '+dlUsed(l).length+' كروت، فالتغيير هيبدأ من أول '+dlMonthName(dlNextMonth()))}});
   /* "التوزيعة" / "الكارت ده بيتسحب على إيه" */
+  /* questions about one prepaid card: "كارت موني فيلوز دينا بضيفله فلوس من كروت ايه"، "بسحب على ماي فوري بتاعي من ايه"، and the follow-up "ايه الكروت اللي عليها" */
+  function dlCh(t){return /(موني|مونى|money) ?(في+ل*و*ز|فيلوز|فيللوز|fel+ows)|موني فيلوز|money ?fellows|\bmf\b/.test(t)?'mf':/(ماي ?فوري|ماي ?فورى|my ?fawry|fawry|فوري)/.test(t)?'fawry':null}
+  var DL_STOP=/^(موني|مونى|money|في+ل*و*ز|فيلوز|فيللوز|fellows|ماي|my|فوري|fawry|كارت|card|الكارت|بتاع|بتاعي|بتاعتي|بتاعت|ال)$/;
+  function dlPick(t,ch){var L=dlLinks().filter(function(l){return !ch||l.ch===ch}),best=[],bs=0;
+    L.forEach(function(l){var ws=(nz(dlName(l))+' '+nz((l.w&&hGet(l.w)||{}).name||'')).split(/\s+/).filter(function(w){return w.length>1&&!DL_STOP.test(w)}),sc=0,seen={};
+      ws.forEach(function(w){if(!seen[w]&&t.indexOf(' '+w+' ')>=0){seen[w]=1;sc++}});if(sc>bs){bs=sc;best=[l]}else if(sc===bs&&sc>0)best.push(l)});
+    if(bs>0)return best;
+    /* "بتاعي": the one carrying the user's own name, else the one without a person's name in it */
+    if(/(بتاعي|بتاعتي|الخاص بيا|بتاعى)/.test(t)&&L.length>1){var me=nz((S.profile&&S.profile.name)||'').split(/\s+/).filter(function(w){return w.length>1}),others=[];
+      var mine=L.filter(function(l){var nm=' '+nz(dlName(l))+' ';return me.some(function(w){return nm.indexOf(' '+w+' ')>=0})});if(mine.length)return mine;
+      var bare=L.filter(function(l){return !nz(dlName(l)).split(/\s+/).some(function(w){return w.length>1&&!DL_STOP.test(w)})});if(bare.length)return bare}
+    /* "بتاعي/بتاعتي" = the one without someone else's name: if one link of that kind, take it */
+    return ch&&L.length===1?L:ch?L:[]}
+  function dlLinkSay(Ls){var h=Ls.map(function(l){var sl=l.slots.filter(Boolean),U=dlUsed(l);
+      return (l.ch==='mf'?'🔴 ':'🟡 ')+'<b>'+esc(dlName(l))+'</b> <span class="fine">('+(l.ch==='mf'?'Money Fellows':'ماي فوري')+')</span> '+(sl.length?'بيتشحن من:<br>'+sl.map(function(s){var c=s.card&&find('cards',s.card),cap=c&&l.ch==='mf'?mfCapOf(c):null;
+        return '• '+esc(dlSlotLbl(s))+(c?' <span class="fine">· المتاح '+mny(Math.max(cardAvail(c)||0,0))+(cap?' · حد الأسبوع '+mny(cap)+' شامل العمولة، فاضل '+mny(Math.max(cap-mfUsedCard(c),0)):'')+(U.indexOf(c.id)>=0?' · اتشحن منه الشهر ده':'')+'</span>':'')}).join('<br>'):'<br><span class="fine">مفيش كروت مربوطة بيه لسه.</span>')+
+        (l.next?'<br><span class="fine">⏳ من أول '+esc(dlMonthName(l.next.from))+': '+(l.next.slots||[]).filter(Boolean).map(function(s){return esc(dlSlotLbl(s))}).join('، ')+'</span>':'')}).join('<br><br>');
+    AI.dlLast={ids:Ls.map(function(l){return l.id}),at:Date.now()};
+    aiSay(h+'<div class="actions"><button type="button" class="btn sm" data-act="drawcfg">✏️ عدّل التوزيعة</button></div>');return true}
+  function dlLinkAnswer(raw){var t=' '+nz(raw).replace(/[؟?!.,،]+/g,' ').replace(/\s+/g,' ')+' ',ch=dlCh(t);
+    if(!ch){/* follow-up about the prepaid card we just talked about */
+      if(AI.dlLast&&Date.now()-AI.dlLast.at<15*60000&&!/(مديونيه|فوايد|فايده|متاح|حد ادني|الحد|كام|مطلوب|كشف)/.test(t)&&/(اللي عليها|اللي عليه|عليها ايه|عليه ايه|مربوط عليها|مربوطه بيها|بيتشحن من ايه|بتتشحن من ايه|بيتشحن منين|كروت ايه|ايه الكروت|انهي كروت)/.test(t)){var Lf=dlLinks().filter(function(l){return AI.dlLast.ids.indexOf(l.id)>=0});if(Lf.length)return dlLinkSay(Lf)}
+      return false}
+    if(!/(بضيف|اضيف|بيضيف|بتضيف|بحط|احط|بشحن|اشحن|بيتشحن|بتتشحن|بسحب|اسحب|بيتسحب|بتسحب|مربوط|مربوطه|عليها|عليه|بيتحول|بحول|احول)/.test(t)||!/(كروت|كارت|من ايه|من انهي|منين|ايه|مين|انهي)/.test(t))return false;
+    if(/(عموله|رسوم|مصاريف|بكام|ماكينه|atm|جمعيه|جمعيات|حدود)/.test(t)&&!/كروت/.test(t))return false;
+    if(!dlLinks().some(function(l){return l.slots.some(Boolean)})){aiSay('🔗 لسه ما ربطتش كروت المشتريات بكروت '+(ch==='mf'?'Money Fellows':'ماي فوري')+'. اربطها مرة واحدة من الإعدادات ← طرق السحب من الكروت، وأقولّك كل كارت بيتشحن من إيه، وخطة السداد تسحب على الكارت الصح.<div class="actions"><button type="button" class="btn sm" data-act="drawcfg">🔗 اربط الكروت</button></div>');return true}
+    var Ls=dlPick(t,ch);if(!Ls.length)return false;return dlLinkSay(Ls)}
   function dlAnswer(raw){var t=' '+nz(raw).replace(/[؟?!.,،]+/g,' ')+' ';if(!/(توزيعه|مربوط|مربوطه|بربط|اربط|ربط|بيتسحب علي|بتتسحب علي|اسحب .*علي ايه|اسحب منه علي|اشحن .*من انهي|بيتشحن من)/.test(t)||!(/(سحب|اسحب|بيتسحب|بتتسحب|شحن|اشحن|بيتشحن|ماي فوري|فوري|موني|money|fawry|الكروت)/.test(t)||/مربوط/.test(t)&&dlLinks().some(function(l){return l.slots.some(Boolean)})))return false;
     var L=dlLinks().filter(function(l){return l.slots.some(Boolean)});
     if(!L.length){aiSay('🔗 لسه ما ربطتش كروت المشتريات بكروت السحب (ماي فوري وMoney Fellows). اربطها مرة واحدة، وخطة السداد هتسحب من كل كارت على الكارت المربوط بيه بس.<div class="actions"><button type="button" class="btn sm" data-act="drawcfg">🔗 اربط الكروت</button></div>');return true}
@@ -3250,6 +3277,7 @@ function olCap(c){if(olModeOf(c)==='none')return 0;var a=n(c.olAllow);if(!(a>0)|
     if(t.classList.contains('dcc')){var c=t.getAttribute('data-c'),ch=t.getAttribute('data-ch'),f=t.getAttribute('data-f'),v2=t.value;mutate(function(){var d=S.drawCfg=S.drawCfg||{};d.cards=d.cards||{};var x=d.cards[c]=d.cards[c]||{};if(f==='mfCap'){if(v2==='')delete x.mfCap;else x.mfCap=n(v2);return}var y=x[ch]=x[ch]||{};if(v2==='')delete y[f];else y[f]=f==='bank'?n(v2):v2});toast('اتحفظ')}});
   function aiAnswer(raw){
     try{raw=numWords(raw)}catch(e){}
+    if(!AI.pend){try{if(dlLinkAnswer(raw))return}catch(e){}}
     if(!AI._fu&&!AI.pend){var fu0=null;try{fu0=aiFollowUp(raw)}catch(e){}if(fu0){AI._fu=1;AI.lastQ={q:fu0,at:Date.now()};try{aiAnswer(fu0)}finally{AI._fu=0}return}
       var tq=nz(raw);if(FU_LEAD.test(tq.replace(/[؟?!.,،]+/g,' ').trim())&&tq.split(/\s+/).length<=6&&AI.lastQ&&Date.now()-AI.lastQ.at<20*60000){}else if(!FU_ACT.test(tq)||/(كام|ايه|بكام|امتي|ازاي|هل|[؟?])/.test(tq))AI.lastQ={q:raw,at:Date.now()}}
     if(AI.pend&&AI.pend.kind==='px'){try{if(pxFlowIn(raw))return}catch(e){AI.pend=null}}
@@ -3479,7 +3507,7 @@ function olCap(c){if(olModeOf(c)==='none')return 0;var a=n(c.olAllow);if(!(a>0)|
     [/(المعاملات المحذوفه|معامله محذوفه|مسحت معامله|ارجع معامله|ارجاع معامله|استرجع معامله|سله المحذوفات|deleted transaction|trash)/,'أي معاملة بتمسحها بتروح "المعاملات المحذوفة" تحت التقارير. من هناك تقدر تعدّلها أو ترجّعها (ولو كانت الأرصدة رجعت وقت الحذف، بترجع تأثيرها عليها) أو تمسحها نهائي. وبتتمسح نهائي لوحدها بعد 30 يوم.'],
     [/(القسط يتسجل لوحده|سداد تلقائي|خصم تلقائي|قسط القرض تلقائي|القرض لوحده|auto ?pay)/,'قسط القرض بيتسجل لوحده في ميعاده: المتبقي بينزل، ولو ربطت القرض بحساب القسط بيتخصم منه. لو الرصيد ما يكفّيش بيبقى بالسالب وتتحسب غرامة التأخير وفوايده لحد ما تحط فلوس. تقدر تخليه بإيدك من صفحة القرض.'],
     [/(اقساط السلف|السلفه علي اقساط|السلفه بالتقسيط|قسط السلفه|دفعات السلفه|ترجيع السلفه|سداد السلفه)/,'في السلف (عليك أو ليك) افتح السلفة واعمل خطة: يا إما تحدد عدد الدفعات والبرنامج يحسب قيمة الدفعة، يا إما تحدد قيمة الدفعة والبرنامج يحسب عددها. والمدة كل يوم أو كل أسبوع أو كل أسبوعين أو كل شهر أو أي عدد أيام تختاره. ولو اخترت "تتسجل لوحدها" كل دفعة بتتسجل في ميعادها والمديونية بتنزل والرصيد اللي اخترته بيتحرك.'],
-    [/(جمعيه|موني فيلوز|money fellows|gamiya)/,'الجمعية: كل شهر بتدفع قسط، وفي دورك بتقبض المبلغ كله. جمعيات Money Fellows ليها رسوم إدارية بتتخصم من القبض أو بتتوزع على الأقساط، وجمعيات الأفراد من غير رسوم. ضيفها من القائمة ← جمعياتي، والبرنامج يحسب الأقساط وصافي القبض وميعاده.'],
+    [/(جمعيه|جمعيات|gamiya)|(موني فيلوز|money fellows).*(دوري|الدور|قسط الجمعيه|اقبض)/,'الجمعية: كل شهر بتدفع قسط، وفي دورك بتقبض المبلغ كله. جمعيات Money Fellows ليها رسوم إدارية بتتخصم من القبض أو بتتوزع على الأقساط، وجمعيات الأفراد من غير رسوم. ضيفها من القائمة ← جمعياتي، والبرنامج يحسب الأقساط وصافي القبض وميعاده.'],
     [/(فاليو|valu|سهوله|souhoola|امان|aman|كونتكت|contact|حالا|halan|تقسيط مشتريات|bnpl)/,'شركات التقسيط (فاليو، سهولة، أمان، كونتكت، حالًا…) بتقسّط مشترياتك على أقساط شهرية، وكل واحدة ليها مصاريف إدارية وفايدة. ضيفها من القائمة ← كروت التقسيط، وسجّل كل عملية تقسيط جوّاها، والبرنامج يحسب القسط الشهري ويفكّرك بميعاده.'],
     [/(سداد معجل|سداد مبكر|اقفل القرض|early settlement)/,'السداد المعجل للقرض معناه إنك تدفع الباقي قبل ميعاده. البنك غالبًا بياخد عمولة (نسبة من المبلغ المعجل) مكتوبة في العقد، وبيوفّر عليك الفوايد اللي جاية. اسأل البنك عن "مبلغ الإقفال" الأول، وبعدها حدّث المتبقي في القرض.'],
     [/(صافي فلوسك|صافي الثروه|يعني ايه صافي)/,'"صافي فلوسك" = كل اللي معاك (الحسابات والمحافظ والكاش) + فلوسك عند الناس − كل اللي عليك (الكروت والقروض والتقسيط والسلف). لو موجب يبقى اللي معاك أكتر من اللي عليك.'],
