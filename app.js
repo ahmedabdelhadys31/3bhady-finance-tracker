@@ -1257,7 +1257,9 @@ function olCap(c){if(olModeOf(c)==='none')return 0;var a=n(c.olAllow);if(!(a>0)|
     var ex=loanExtra(l);
     return {due:due,mat:mat,days:days,left:left,leftTotal:left!=null?left*n(l.installment)+(ex?ex.leftTotal:0):null,done:done,paidPct:paidPct,state:done?'done':due?stateOf(days):'none',ex:ex,step:k};
   }
+  function dTotal(d){return Array.isArray(d.tranches)&&d.tranches.length?Math.round(sum(d.tranches,function(t){return n(t.amount)})*100)/100:n(d.amount)}
   function calcDebt(d){
+    var tot=dTotal(d);if(Math.abs(tot-n(d.amount))>0.004)d.amount=tot;
     var paid=sum(d.payments||[],function(p){return p.amount}), rem=Math.max(n(d.amount)-paid,0);
     var plan=(d.schedule||[]).map(function(s,i){return {s:s,i:i,d:parseD(s.date),left:Math.max(n(s.amount)-n(s.paidAmt),0)}}).filter(function(o){return !o.s.done}).sort(function(a,b){return (a.d||0)-(b.d||0)});
     return {paid:paid,rem:rem,pct:n(d.amount)>0?Math.min(paid/n(d.amount),1):0,done:n(d.amount)>0&&rem===0,plan:plan,next:plan[0]||null,
@@ -4284,7 +4286,12 @@ function h3Amt(v,mk){return mk?'<span class="h3-mask">••••••</span>'
     if(act==='wg-reset'){mutate(function(){delete S.wgList});re();toast('رجعت زي الأول');return true}
     return false}
 
+  function ovRepair(){var fixed=0;['lent','debts'].forEach(function(coll){(S[coll]||[]).forEach(function(o){(o.payments||[]).forEach(function(p){
+      if(n(p.amount)>0.004||!p.grp||!p.txId)return;var tx=txById(p.txId);if(!tx||n(tx.amount)>0.004)return;var d=sum(tx.eff||[],function(e){return Math.abs(n(e.delta))});if(!(d>0.004))return;
+      var arts=S.reports.filter(function(t){return t.grp===p.grp&&t.id!==tx.id&&/(زيادة السداد|زيادة على سلفة)/.test(t.name||'')});if(!arts.length)return;
+      arts.forEach(function(t){unlogTx(t.id)});ovUndo(p.grp);p.amount=Math.round(d*100)/100;tx.amount=p.amount;try{p.alloc=allocDebt(o,p.amount)}catch(e){}fixed++})})});return fixed}
   function wgMig(){if(!S)return;var ch=0;if(!S.wg349){S.wg349=1;ch=1}
+    try{if(ovRepair())ch=1}catch(e){}
     /* v3.6.3: the home goes back to net worth, quick-glance circles and what's due; widgets stay available from the home settings */
     if(!S.wg363){S.wg363=1;ch=1;var H=homeHidden().filter(function(k){return ['worth','pulse','today'].indexOf(k)<0});if(H.indexOf('widgets')<0)H.push('widgets');S.homeHide=H}
     if(ch)setTimeout(function(){try{save()}catch(e){}},0)}
@@ -6868,7 +6875,7 @@ function h3Amt(v,mk){return mk?'<span class="h3-mask">••••••</span>'
         '<button class="btn sm" data-act="debt-all">'+(lent?'رجعلي الباقي كله':'ادفع الباقي كله')+' ('+fmt(x.rem)+')</button></div>'+
         '<p class="note">الخطة الجديدة بتحل محل الدفعات اللي لسه ما اتدفعتش. وتقدر تسجل أي دفعة جزئية في أي وقت من تحت.</p></div>';
     }
-    var ovr=Math.round((sum(d.payments||[],function(p){return n(p.amount)})-n(d.amount))*100)/100;if(ovr>0.5&&!d.ovOk&&(d.payments||[]).length)h+=ovBox(coll,d,ovr,'ov-fix').replace('المبلغ أكبر من الباقي على','اللي اتدفع أكبر من السلفة مع');
+    var ovr=Math.round((sum(d.payments||[],function(p){return n(p.amount)})-dTotal(d))*100)/100;if(ovr>0.5&&!d.ovOk&&(d.payments||[]).length)h+=ovBox(coll,d,ovr,'ov-fix').replace('المبلغ أكبر من الباقي على','اللي اتدفع أكبر من السلفة مع');
     h+=jointHtml(coll,d);
     var sch=(d.schedule||[]).map(function(s,i){return {s:s,i:i}}).sort(function(a,b){return String(a.s.date).localeCompare(String(b.s.date))});
     h+='<div class="rows pays"><h3>'+(lent?'مواعيد الرد المتفق عليها':'خطة السداد')+(x.planned?' · باقي '+money(x.planned):'')+'</h3>'+(sch.length?sch.map(function(o){var dd=parseD(o.s.date);
@@ -8936,7 +8943,7 @@ document.addEventListener('input',function(e){if(e.target&&e.target.tagName==='T
     if(act==='loan-paid'){var d=parseD(o.nextDue); if(!d){toast('حدد ميعاد القسط الجاي الأول');return}
       mutate(function(){loanAmort(o,o.nextDue);o.nextDue=iso(addMonths(d,loanStep(o)));o.lastPaid=iso(today())}); toast('اتسجل القسط. الجاي '+dl(parseD(o.nextDue))+(n(o.outstanding)>0?' · المتبقي '+fmt(o.outstanding):''));return}
     if(act==='ov-cancel'){sheet.ovAsk=null;if(sheet.v)sheet.v.ovAsk=null;renderSheet();return}
-    if(act==='ov-fix'){var how2=t.getAttribute('data-ov'),ex2=Math.round((sum(o.payments||[],function(p){return n(p.amount)})-n(o.amount))*100)/100;if(!(ex2>0.5))return;
+    if(act==='ov-fix'){var how2=t.getAttribute('data-ov'),ex2=Math.round((sum(o.payments||[],function(p){return n(p.amount)})-dTotal(o))*100)/100;if(!(ex2>0.5))return;
       if(how2==='all'){mutate(function(){o.ovOk=1});return}
       var msg2='';mutate(function(){var P=(o.payments||[]).slice().sort(function(a,b){return String(b.date).localeCompare(String(a.date))}),left=ex2,dtx=P[0]&&P[0].date||iso(today()),g=uid();
         P.forEach(function(p){if(left<=0.004)return;var cut=Math.min(left,n(p.amount));p.amount=Math.round((n(p.amount)-cut)*100)/100;left-=cut;var tx=p.txId?txById(p.txId):null;if(tx){tx.amount=Math.max(Math.round((n(tx.amount)-cut)*100)/100,0);if(tx.grp)g=tx.grp;else tx.grp=g}if(!p.grp)p.grp=g});
