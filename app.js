@@ -9230,8 +9230,10 @@ document.addEventListener('input',function(e){if(e.target&&e.target.tagName==='T
     if(acctHtml())L.push(['acct','👤','الحساب',c?(clErr?'⚠️ ما اتحفظش':esc(c.email||'')):'مش داخل على حساب',function(){return acctHtml()}]);
     L.push(['ai','🤖','إعدادات اووزي المساعد الذكي',clStatus(),aiCfgHtml]);
     L.push(['home','🏠','التحكم في الشاشة الرئيسية',(homeHidden().length?homeHidden().length+' مخفي':'كل حاجة ظاهرة')+(homeAdded().length?' · +'+homeAdded().length:''),homeCustHtml]);
-    L.push(['wg','🧩','الويدجتس',wgList().length+' ويدجت',wgCustHtml]);
-    L.push(['pulse','✨','اللمحة السريعة',plList().length+' دايرة',plCustHtml]);
+    /* only what shows in the app: widgets and the quick-glance circles only while they're on the home; feedback only once it can be sent */
+    var hh=homeHidden();
+    if(hh.indexOf('widgets')<0)L.push(['wg','🧩','الويدجتس',wgList().length+' ويدجت',wgCustHtml]);
+    if(hh.indexOf('pulse')<0)L.push(['pulse','✨','اللمحة السريعة',plList().length+' دايرة',plCustHtml]);
     L.push(['trash','🗑️','المعاملات المحذوفة',(S.trashTx||[]).length?(S.trashTx.length+' · بتتمسح بعد 30 يوم'):'مفيش',trashSecHtml]);
     L.push(['bar','🧭','الشريط اللي تحت',navItems().map(function(k){return NAVOPT[k][1]}).join('، '),navCustHtml]);
     L.push(['sec','🔐','القفل والأمان',[lk.pin?'🔢':'',lk.bio&&lk.bio.length?'👆':'',lk.rec?'🗝️':''].join(' ').trim()||'مش متفعّل',function(){return secPart(1)}]);
@@ -9248,7 +9250,7 @@ document.addEventListener('input',function(e){if(e.target&&e.target.tagName==='T
     L.push(['font','🔤','نوع الخط',fontPref()==='system'?'خط الموبايل':'خط البرنامج',fontHtml]);
     L.push(['name','🙋','اسمك',esc((S.profile&&S.profile.name)||'—'),function(){return secPart(0)}]);
     L.push(['hol','📅','أيام البنوك والإجازات','الأحد للخميس',holidaysHtml]);
-    L.push(['fb','📮','الشكاوى والمقترحات',q.length?q.length+' رسالة':'ابعتلنا رأيك',fbHtml]);
+    if(typeof FB_URL!=='undefined'&&FB_URL)L.push(['fb','📮','الشكاوى والمقترحات',q.length?q.length+' رسالة':'ابعتلنا رأيك',fbHtml]);
     L.push(['app','ℹ️','عن البرنامج','v'+esc(curVersion())+' · الشرح والاستخدام',appHtml]);
     L.push(['wipe','🗑️','مسح البيانات','من الموبايل ده',dangerHtml]);
     return L}
