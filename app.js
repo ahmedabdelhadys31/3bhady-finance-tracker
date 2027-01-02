@@ -5420,13 +5420,36 @@ function h3Amt(v,mk){return mk?'<span class="h3-mask">••••••</span>'
   function fbSet(q){lsSet('3bh_fb',JSON.stringify(q.slice(-30)))}
   function fbClean(t){return String(t||'').replace(/\d(?:[ \-.]?\d){11,}/g,'[رقم مخفي]').trim().slice(0,2000)}
   var fbBusy=false;
-  function fbFlush(){if(!FB_URL||fbBusy||navigator.onLine===false)return;var q=fbQ(),todo=q.filter(function(x){return !x.sent});if(!todo.length)return;fbBusy=true;
+  /* v3.8.6: messages go to the app's own Firebase (collection feedback, create-only for signed-in users); only the developer's account can read them */
+  function fbFlush(){if(fbBusy||navigator.onLine===false||!(typeof clGet==='function'&&clGet()))return;var q=fbQ(),todo=q.filter(function(x){return !x.sent&&!(n(x.fail)>=3)});if(!todo.length)return;fbBusy=true;
     var go=function(i){if(i>=todo.length){fbBusy=false;if(location.hash==='#settings'&&!sheet)renderMain();return}var it=todo[i];
-      fetch(FB_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({id:it.id,type:it.type==='c'?'شكوى':'اقتراح',cat:it.cat,msg:it.msg,email:it.email||'',ver:curVersion(),lang:LANG,dev:(typeof devName==='function'?devName():''),at:it.at})})
-        .then(function(){var q2=fbQ();q2.forEach(function(x){if(x.id===it.id)x.sent=Date.now()});fbSet(q2);go(i+1)},function(){fbBusy=false})};go(0)}
+      fsSet('feedback/'+String(it.id).replace(/[^A-Za-z0-9_-]/g,''),{type:it.type==='c'?'شكوى':'اقتراح',cat:String(it.cat||''),msg:fbClean(it.msg),email:String(it.email||'').slice(0,120),ver:curVersion(),lang:LANG,dev:(typeof devName==='function'?String(devName()).slice(0,40):''),at:new Date(it.at||Date.now()).toISOString()})
+        .then(function(){var q2=fbQ();q2.forEach(function(x){if(x.id===it.id)x.sent=Date.now()});fbSet(q2);go(i+1)},
+          function(e){var em=String(e&&e.message||'');if(em==='NET'||/PERMISSION|UNAUTH|NOAUTH|401|403/.test(em)){fbBusy=false;return}var q3=fbQ();q3.forEach(function(x){if(x.id===it.id)x.fail=n(x.fail)+1});fbSet(q3);go(i+1)})};go(0)}
+  var FB_ADMIN='ahmedabdelhadys31@gmail.com',FBI={list:null,loading:false,err:''};
+  function fbAdmin(){try{var c=clGet();return !!(c&&String(c.email||'').toLowerCase()===FB_ADMIN)}catch(e){return false}}
+  function fbNew(){return (FBI.list||[]).filter(function(x){return !x.seen}).length}
+  function fbLoad(quiet){if(!fbAdmin()||FBI.loading)return;FBI.loading=true;
+    fsReq('GET','feedback?pageSize=300').then(function(j){FBI.loading=false;FBI.err='';FBI.list=((j&&j.documents)||[]).map(function(d){var o=fsDec(d);o.id=String(d.name).split('/').pop();return o}).sort(function(a,b){return String(b.at).localeCompare(String(a.at))});
+        var nw=fbNew(),last=n(lsGet('3bh_fbi_n'));if(nw>last&&!quiet){var m={kind:'fb',key:'fb-'+Date.now(),at:new Date().toISOString(),title:'📮 رسايل جديدة في صندوق الشكاوى',body:nw+' رسالة جديدة. افتحها من الإعدادات ← الشكاوى والمقترحات'};try{ntAdd(m);ntShow(m)}catch(e){}}lsSet('3bh_fbi_n',String(nw));
+        if(location.hash==='#settings'&&!sheet)renderMain()},
+      function(e){FBI.loading=false;FBI.err=/PERMISSION/.test(String(e&&e.message))?'الصندوق لسه بيتجهز':String(e&&e.message||'');if(location.hash==='#settings'&&!sheet)renderMain()})}
+  function fbInboxHtml(){if(!fbAdmin())return '';if(FBI.list==null&&!FBI.loading)setTimeout(function(){fbLoad(true)},0);var L=FBI.list||[],nw=fbNew();
+    return '<section class="sec"><h2>📥 صندوق الرسايل'+(nw?' <span class="pill late">'+nw+' جديدة</span>':'')+'</h2><p class="note">الشكاوى والمقترحات اللي بتوصل من كل اللي بيستخدموا البرنامج. بتظهر هنا لحسابك انت بس.</p>'+
+      '<div class="actions"><button class="btn sm" data-act="fbi-load">↻ تحديث</button></div>'+
+      (FBI.loading&&!L.length?'<p class="note">بحمّل الرسايل…</p>':FBI.err?'<p class="note">⚠️ مقدرتش أحمّل الرسايل ('+esc(FBI.err)+'). جرّب تاني.</p>':!L.length?'<div class="empty">مفيش رسايل لسه.</div>':
+      '<div class="list">'+L.map(function(x){return '<div class="item" style="display:block"><div class="t">'+(x.type==='شكوى'?'⚠️ ':'💡 ')+esc(x.type||'')+' · '+esc(x.cat||'')+(x.seen?'':' <span class="pill late">جديدة</span>')+'</div>'+
+        '<div class="s" style="white-space:pre-wrap;margin:6px 0">'+esc(x.msg||'')+'</div><div class="fine">'+esc(String(x.at||'').slice(0,16).replace('T',' '))+(x.email?' · <span dir="ltr">'+esc(x.email)+'</span>':'')+(x.dev?' · '+esc(x.dev):'')+(x.ver?' · v'+esc(x.ver):'')+(x.lang?' · '+esc(x.lang):'')+'</div>'+
+        '<div class="actions">'+(x.seen?'':'<button class="btn sm" data-act="fbi-seen" data-id="'+esc(x.id)+'">✓ اتقرت</button>')+'<button class="btn sm danger" data-act="fbi-del" data-id="'+esc(x.id)+'">🗑️ امسح</button></div></div>'}).join('')+'</div>')+'</section>'}
+  function fbiAction(act,t){if(!/^fbi-/.test(act))return false;if(!fbAdmin())return true;var id=t.getAttribute('data-id');
+    if(act==='fbi-load'){fbLoad(true);toast('بحمّل…');return true}
+    if(act==='fbi-seen'){fsSet('feedback/'+id,{seen:'1'},true).then(function(){(FBI.list||[]).forEach(function(x){if(x.id===id)x.seen='1'});lsSet('3bh_fbi_n',String(fbNew()));renderMain()},function(e){toast('⚠️ '+(e&&e.message||'حصلت مشكلة'))});return true}
+    if(act==='fbi-del'){if(!confirm('أمسح الرسالة دي نهائي؟'))return true;fsDel('feedback/'+id).then(function(){FBI.list=(FBI.list||[]).filter(function(x){return x.id!==id});lsSet('3bh_fbi_n',String(fbNew()));renderMain();toast('اتمسحت')},function(e){toast('⚠️ '+(e&&e.message||'حصلت مشكلة'))});return true}
+    return true}
+  setTimeout(function(){try{fbLoad(false)}catch(e){}},12000);
   window.addEventListener('online',function(){setTimeout(fbFlush,1500)});setTimeout(fbFlush,8000);
   function fbHtml(){var q=fbQ();
-    return '<section class="sec"><h2>📮 الشكاوى والمقترحات</h2><p class="note">شاركنا أي مشكلة واجهتك أو فكرة تحسّن البرنامج. رسالتك بتوصل لفريق البرنامج مباشرةً، وبنراجع كل الرسائل.</p>'+
+    return fbInboxHtml()+'<section class="sec"><h2>📮 الشكاوى والمقترحات</h2><p class="note">شاركنا أي مشكلة واجهتك أو فكرة تحسّن البرنامج. رسالتك بتوصل لفريق البرنامج مباشرةً، وبنراجع كل الرسائل.</p>'+
       '<div class="actions"><button class="btn sm primary" data-act="fb-new" data-v="c">⚠️ تقديم شكوى</button><button class="btn sm" data-act="fb-new" data-v="s">💡 تقديم اقتراح</button></div>'+
       (q.length?'<div class="rows"><h3>رسائلك</h3>'+q.slice(-5).reverse().map(function(x){return r((x.type==='c'?'⚠️ شكوى':'💡 اقتراح')+' · '+esc(x.cat),'<span class="fine">'+dShort(iso(new Date(x.at)))+'</span> '+(x.sent?'<span class="pill ok">اتبعتت</span>':'<span class="pill wait">في الانتظار</span>'))}).join('')+'</div>':'')+'</section>'}
   function fbFormHtml(){var v=sheet.v,cats=FB_CATS[v.type];
@@ -8769,7 +8792,8 @@ document.addEventListener('input',function(e){if(e.target&&e.target.tagName==='T
     var act=t.getAttribute('data-act');
     if(settingsAction(act))return;
     if(bizTxAction(act,t))return;if(txDelAction(act,t))return;if(trashAction(act,t))return;
-    if(act==='st-use'){var sk=t.getAttribute('data-k'),sv=t.getAttribute('data-v'),se=document.getElementById('f-'+sk);if(se){se.value=sv;se.dispatchEvent(new Event('input',{bubbles:true}))}if(sheet&&sheet.v)sheet.v[sk]=sv;try{var el2=document.getElementById('stmt-help');if(el2)el2.innerHTML=stmtHelp(sheet)}catch(x){}return}
+    if(fbiAction(act,t))return;
+      if(act==='st-use'){var sk=t.getAttribute('data-k'),sv=t.getAttribute('data-v'),se=document.getElementById('f-'+sk);if(se){se.value=sv;se.dispatchEvent(new Event('input',{bubbles:true}))}if(sheet&&sheet.v)sheet.v[sk]=sv;try{var el2=document.getElementById('stmt-help');if(el2)el2.innerHTML=stmtHelp(sheet)}catch(x){}return}
       if(act==='dp-done'){var cdn=t.getAttribute('data-coll');DP_SHOW_DONE[cdn]=!DP_SHOW_DONE[cdn];renderAll();return}
       if(lnAction(act,t)||clAction(act,t)||dlAction(act,t)||atmAction(act,t)||plAction(act,t)||wgAction(act,t)||bizAction(act,t)||bizRepAction(act,t)||smsAction(act,t)||helpAction(act,t))return;
     if(salAction(act,t))return;
@@ -9250,7 +9274,7 @@ document.addEventListener('input',function(e){if(e.target&&e.target.tagName==='T
     L.push(['font','🔤','نوع الخط',fontPref()==='system'?'خط الموبايل':'خط البرنامج',fontHtml]);
     L.push(['name','🙋','اسمك',esc((S.profile&&S.profile.name)||'—'),function(){return secPart(0)}]);
     L.push(['hol','📅','أيام البنوك والإجازات','الأحد للخميس',holidaysHtml]);
-    L.push(['fb','📮','الشكاوى والمقترحات',q.length?q.length+' رسالة':'ابعتلنا رأيك',fbHtml]);
+    L.push(['fb','📮','الشكاوى والمقترحات',(typeof fbAdmin==='function'&&fbAdmin()&&fbNew()?'📥 '+fbNew()+' رسالة جديدة':(q.length?q.length+' رسالة':'ابعتلنا رأيك')),fbHtml]);
     L.push(['app','ℹ️','عن البرنامج','v'+esc(curVersion())+' · الشرح والاستخدام',appHtml]);
     L.push(['wipe','🗑️','مسح البيانات','من الموبايل ده',dangerHtml]);
     return L}
